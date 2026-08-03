@@ -19,7 +19,13 @@ classifiers = [
 dependencies = [
     "torch",
     "accelerate==1.6.0",
-    "transformers==4.51.3", # we develop this project on transformers==4.51.3, later version may not be compatible
+    # Upstream pins ==4.51.3 with the note "later version may not be
+    # compatible". This fork carries the compatibility patches that make newer
+    # releases load (see the local-transformers-compat commit), so the pin is
+    # relaxed to match what the code actually supports. Verified against
+    # transformers 4.57.6. The <5 cap stands: 5.x has not been tried, and the
+    # patches would likely need another pass.
+    "transformers>=4.51.3,<5",
     "datasets==3.5.0", # avoid issues with torchcodec
     "peft", # for finetuning
     "llvmlite>=0.40.0",
