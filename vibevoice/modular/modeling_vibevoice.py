@@ -236,10 +236,11 @@ class VibeVoiceForConditionalGeneration(VibeVoicePreTrainedModel):
     def get_decoder(self):
         return self.model.language_model
 
-    def tie_weights(self):
+    def tie_weights(self, *args, **kwargs):
         """
         Tie the weights between the input embeddings and the output embeddings.
         """
+        del args, kwargs
         if getattr(self.config.decoder_config, 'tie_word_embeddings', False):
             # The standard PreTrainedModel method will handle the tying.
             # It typically does a simple parameter object assignment, which is
@@ -483,8 +484,8 @@ class VibeVoiceForConditionalGeneration(VibeVoicePreTrainedModel):
             attentions=outputs.attentions,
         )
 
-AutoModel.register(VibeVoiceConfig, VibeVoiceModel)
-AutoModelForCausalLM.register(VibeVoiceConfig, VibeVoiceForConditionalGeneration)
+AutoModel.register(VibeVoiceConfig, VibeVoiceModel, exist_ok=True)
+AutoModelForCausalLM.register(VibeVoiceConfig, VibeVoiceForConditionalGeneration, exist_ok=True)
 
 __all__ = [
     "VibeVoiceModel",

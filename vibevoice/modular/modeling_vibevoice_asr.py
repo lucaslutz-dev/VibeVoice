@@ -195,9 +195,15 @@ class VibeVoiceASRForConditionalGeneration(VibeVoiceASRPreTrainedModel, Generati
     def get_decoder(self):
         return self.model.language_model
 
-    def tie_weights(self):
+    def tie_weights(self, *args, **kwargs):
         """Tie the weights between the input embeddings and the output embeddings."""
-        if getattr(self.config.decoder_config, 'tie_word_embeddings', False):
+        del args, kwargs
+        tie_word_embeddings = getattr(
+            self.config,
+            "tie_word_embeddings",
+            getattr(self.config.decoder_config, "tie_word_embeddings", False),
+        )
+        if tie_word_embeddings:
             output_embeddings = self.get_output_embeddings()
             input_embeddings = self.get_input_embeddings()
             if hasattr(input_embeddings, 'weight'):
@@ -510,8 +516,8 @@ class VibeVoiceASRForConditionalGeneration(VibeVoiceASRPreTrainedModel, Generati
         
         return model_inputs
 
-AutoModel.register(VibeVoiceASRConfig, VibeVoiceASRModel)
-AutoModelForCausalLM.register(VibeVoiceASRConfig, VibeVoiceASRForConditionalGeneration)
+AutoModel.register(VibeVoiceASRConfig, VibeVoiceASRModel, exist_ok=True)
+AutoModelForCausalLM.register(VibeVoiceASRConfig, VibeVoiceASRForConditionalGeneration, exist_ok=True)
 
 __all__ = [
     "VibeVoiceASRPreTrainedModel",

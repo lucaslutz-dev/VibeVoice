@@ -140,12 +140,18 @@ class VibeVoiceStreamingForConditionalGenerationInference(VibeVoiceStreamingPreT
     def acoustic_connector(self):
         return self.model.acoustic_connector
 
-    def tie_weights(self):
+    def tie_weights(self, *args, **kwargs):
         """
         Tie the weights between the input embeddings and the output embeddings.
         """
+        del args, kwargs
+        tie_word_embeddings = getattr(
+            self.config,
+            "tie_word_embeddings",
+            getattr(self.config.decoder_config, "tie_word_embeddings", False),
+        )
         # Tie lm_head.weight to language_model.embed_tokens.weight
-        if not getattr(self.config, 'tie_word_embeddings', False):
+        if not tie_word_embeddings:
             return
 
         if hasattr(self, 'lm_head') and hasattr(self.model.language_model, 'embed_tokens'):
@@ -354,7 +360,6 @@ class VibeVoiceStreamingForConditionalGenerationInference(VibeVoiceStreamingPreT
 
         generation_config, model_kwargs = self._prepare_generation_config(
             generation_config,
-            True,
             speech_start_id=tokenizer.speech_start_id,
             speech_end_id=tokenizer.speech_end_id,
             speech_diffusion_id=tokenizer.speech_diffusion_id,
@@ -751,7 +756,7 @@ class VibeVoiceStreamingForConditionalGenerationInference(VibeVoiceStreamingPreT
         return speech[: len(speech) // 2]
 
 
-AutoModelForCausalLM.register(VibeVoiceStreamingConfig, VibeVoiceStreamingForConditionalGenerationInference)
+AutoModelForCausalLM.register(VibeVoiceStreamingConfig, VibeVoiceStreamingForConditionalGenerationInference, exist_ok=True)
 
 __all__ = [
     "VibeVoiceStreamingForConditionalGenerationInference",

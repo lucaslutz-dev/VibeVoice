@@ -756,7 +756,15 @@ class TokenizerEncoder(nn.Module):
         )
         
         self.stages = nn.ModuleList()
-        dp_rates = [x.item() for x in torch.linspace(0, drop_path_rate, sum(self.depths))] 
+        total_depth = sum(self.depths)
+        if total_depth <= 1:
+            dp_rates = [float(drop_path_rate)] * total_depth
+        else:
+            drop_path_rate = float(drop_path_rate)
+            dp_rates = [
+                drop_path_rate * idx / (total_depth - 1)
+                for idx in range(total_depth)
+            ]
         cur = 0
 
         for i in range(len(self.depths)):
@@ -893,7 +901,15 @@ class TokenizerDecoder(nn.Module):
         )
 
         self.stages = nn.ModuleList()
-        dp_rates = [x.item() for x in torch.linspace(0, drop_path_rate, sum(self.depths))] 
+        total_depth = sum(self.depths)
+        if total_depth <= 1:
+            dp_rates = [float(drop_path_rate)] * total_depth
+        else:
+            drop_path_rate = float(drop_path_rate)
+            dp_rates = [
+                drop_path_rate * idx / (total_depth - 1)
+                for idx in range(total_depth)
+            ]
         cur = 0
         
         # Create stages in the same order as the original model
@@ -1185,8 +1201,8 @@ class VibeVoiceSemanticTokenizerModel(PreTrainedModel):
         sampled_latents, _ = self.sampling(encoder_output, dist_type='none')
         return None, sampled_latents
 
-AutoModel.register(VibeVoiceAcousticTokenizerConfig, VibeVoiceAcousticTokenizerModel)
-AutoModel.register(VibeVoiceSemanticTokenizerConfig, VibeVoiceSemanticTokenizerModel)
+AutoModel.register(VibeVoiceAcousticTokenizerConfig, VibeVoiceAcousticTokenizerModel, exist_ok=True)
+AutoModel.register(VibeVoiceSemanticTokenizerConfig, VibeVoiceSemanticTokenizerModel, exist_ok=True)
 
 __all__ = [
     "VibeVoiceTokenizerStreamingCache",
