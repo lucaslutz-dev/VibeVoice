@@ -582,8 +582,12 @@ class VibeVoiceForConditionalGenerationInference(VibeVoicePreTrainedModel, Gener
             if diffusion_indices.numel() > 0:
                 if kwargs.get('refresh_negative', True):
                     negative_model_inputs = self.prepare_inputs_for_generation(negative_input_ids, **negative_model_kwargs)
-                    # Forward negative pass through the model
-                    if negative_model_inputs['inputs_embeds'] is None and inputs_embeds is not None:
+                    # Forward negative pass through the model.
+                    # .get() rather than []: transformers 4.x always returned an
+                    # 'inputs_embeds' key (set to None when unused), while 5.x
+                    # omits it entirely, so indexing raises KeyError. Absent and
+                    # None mean the same thing here, and .get() is correct on both.
+                    if negative_model_inputs.get('inputs_embeds') is None and inputs_embeds is not None:
                         negative_model_inputs['inputs_embeds'] = inputs_embeds
                         negative_model_inputs['input_ids'] = None
 

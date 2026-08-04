@@ -23,9 +23,8 @@ dependencies = [
     # compatible". This fork carries the compatibility patches that make newer
     # releases load (see the local-transformers-compat commit), so the pin is
     # relaxed to match what the code actually supports. Verified against
-    # transformers 4.57.6. The <5 cap stands: 5.x has not been tried, and the
-    # patches would likely need another pass.
-    "transformers>=4.51.3,<5",
+    # transformers 4.57.6 and 5.14.1. The <6 cap stands: 6.x is untried.
+    "transformers>=4.51.3,<6",
     "datasets==3.5.0", # avoid issues with torchcodec
     "peft", # for finetuning
     "llvmlite>=0.40.0",
