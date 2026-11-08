@@ -373,6 +373,11 @@ class VibeVoiceForConditionalGenerationInference(VibeVoicePreTrainedModel, Gener
         parsed_scripts = kwargs.pop("parsed_scripts", None)
         all_speakers_list = kwargs.pop("all_speakers_list", None)
         max_length_times = kwargs.pop("max_length_times", 2)
+        # Frames of speech to keep generating each time the model picks
+        # speech_end. The 7B checkpoint picks it while the last sound is
+        # still ringing, so the final consonant is cut ("Code" heard as
+        # "Cote"). 0 keeps upstream's behaviour.
+        speech_end_hold_frames = int(kwargs.pop("speech_end_hold_frames", 0) or 0)
 
         if kwargs.get('max_new_tokens', None) is None:
             kwargs['max_new_tokens'] = self.config.decoder_config.max_position_embeddings - kwargs['input_ids'].shape[-1]
@@ -397,6 +402,7 @@ class VibeVoiceForConditionalGenerationInference(VibeVoicePreTrainedModel, Gener
         device = input_ids.device
         finished_tags = torch.zeros(batch_size, dtype=torch.bool, device=device)
         correct_cnt = torch.zeros(batch_size, dtype=torch.long, device=device)
+        speech_end_held = torch.zeros(batch_size, dtype=torch.long, device=device)
         inputs_embeds = None
         verbose = kwargs.get("verbose", False)
 
@@ -503,6 +509,19 @@ class VibeVoiceForConditionalGenerationInference(VibeVoicePreTrainedModel, Gener
                 next_tokens = torch.multinomial(probs, num_samples=1).squeeze(1)
             else:
                 next_tokens = torch.argmax(next_token_scores, dim=-1)
+
+            if speech_end_hold_frames > 0:
+                # Swap speech_end for one more diffusion frame, up to the
+                # hold, before letting it through. Every later branch then
+                # treats the frame exactly as if the model had chosen it.
+                # The count resets only once an end is let through, so a
+                # model that goes back to speaking mid-hold cannot earn a
+                # fresh hold and pad the tail indefinitely.
+                wants_end = (next_tokens == generation_config.speech_end_id) & ~finished_tags
+                hold = wants_end & (speech_end_held < speech_end_hold_frames)
+                next_tokens[hold] = generation_config.speech_diffusion_id
+                speech_end_held[hold] += 1
+                speech_end_held[wants_end & ~hold] = 0
 
             next_tokens[finished_tags] = generation_config.eos_token_id
             input_ids = torch.cat([input_ids, next_tokens[:, None]], dim=-1)
